@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -10,33 +10,42 @@ import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Search, Lightbulb, Code, Copy, Check, Loader2, AlertCircle } from 'lucide-react'
+import { Search, Lightbulb, Code, Copy, Check, Loader2, AlertCircle, ChevronDown, ChevronUp, Edit2, Save, X } from 'lucide-react'
 
 interface IdeaInput {
   productName: string
   description: string
   targetMarket: string
-  notes: string
+  industryCategory: string
 }
 
 interface Competitor {
   name: string
   url: string
-  headline: string
-  pricing: string
-  negativeReview: string
+  offering: string
+  pricingModel: string
+  keyStrengths: string[]
+  keyWeaknesses: string[]
 }
 
 interface ResearchData {
+  market_overview: string
   competitors: Competitor[]
+  market_gaps: string[]
+  opportunity_analysis: string
 }
 
 interface Strategy {
-  proposedPrice: string
-  usp: string
-  positioningHeadline: string
-  keyDifferentiators: string[]
-  targetSegment: string
+  positioning_statement: string
+  unique_angles: string[]
+  competitive_differentiation: string
+  pricing_tiers: Array<{
+    name: string
+    price: string
+    features: string[]
+    description: string
+  }>
+  market_opportunity: string
 }
 
 interface LandingPageData {
@@ -47,16 +56,39 @@ interface LandingPageData {
   features: string[]
 }
 
+interface ExecutionStep {
+  id: string
+  name: string
+  status: 'pending' | 'in_progress' | 'completed' | 'error'
+  message: string
+}
+
+const INDUSTRY_CATEGORIES = [
+  'Health & Wellness',
+  'E-commerce',
+  'SaaS',
+  'Fintech',
+  'Edtech',
+  'Food & Beverage',
+  'Travel & Hospitality',
+  'Entertainment',
+  'Home & Living',
+  'Fashion & Retail',
+  'Logistics & Shipping',
+  'B2B Services',
+  'Other'
+]
+
 function IdeaForm({
   idea,
   setIdea,
-  onRunResearch,
+  onValidateIdea,
   isLoading,
   error
 }: {
   idea: IdeaInput
   setIdea: (idea: IdeaInput) => void
-  onRunResearch: () => void
+  onValidateIdea: () => void
   isLoading: boolean
   error: string | null
 }) {
@@ -64,66 +96,78 @@ function IdeaForm({
     <div className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="productName" className="text-gray-700">Product/Idea Name</Label>
+          <Label htmlFor="productName" className="text-gray-700 font-medium">Business Idea Name</Label>
           <Input
             id="productName"
-            placeholder="e.g., RareTeaClub"
+            placeholder="e.g., AI Meal Planning App"
             value={idea.productName}
             onChange={(e) => setIdea({ ...idea, productName: e.target.value })}
             className="bg-white text-gray-900"
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="targetMarket" className="text-gray-700">Target Market</Label>
-          <Input
-            id="targetMarket"
-            placeholder="e.g., Tea enthusiasts, 25-45 years old"
-            value={idea.targetMarket}
-            onChange={(e) => setIdea({ ...idea, targetMarket: e.target.value })}
-            className="bg-white text-gray-900"
-          />
+          <Label htmlFor="industryCategory" className="text-gray-700 font-medium">Industry Category</Label>
+          <select
+            id="industryCategory"
+            value={idea.industryCategory}
+            onChange={(e) => setIdea({ ...idea, industryCategory: e.target.value })}
+            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="">Select a category</option>
+            {INDUSTRY_CATEGORIES.map(cat => (
+              <option key={cat} value={cat}>{cat}</option>
+            ))}
+          </select>
         </div>
       </div>
+
       <div className="space-y-2">
-        <Label htmlFor="description" className="text-gray-700">One-Line Description</Label>
-        <Input
+        <Label htmlFor="description" className="text-gray-700 font-medium">Problem & Solution (One-Line Description)</Label>
+        <Textarea
           id="description"
-          placeholder="Subscription service for rare tea from around the world"
+          placeholder="Describe the core problem you're solving and your solution approach..."
           value={idea.description}
           onChange={(e) => setIdea({ ...idea, description: e.target.value })}
-          className="bg-white text-gray-900"
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="notes" className="text-gray-700">Additional Notes (Optional)</Label>
-        <Textarea
-          id="notes"
-          placeholder="Any specific requirements, features, or competitive advantages..."
-          value={idea.notes}
-          onChange={(e) => setIdea({ ...idea, notes: e.target.value })}
           className="bg-white text-gray-900 min-h-[80px]"
+          maxLength={1000}
         />
+        <p className="text-xs text-gray-500">{idea.description.length}/1000 characters</p>
       </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="targetMarket" className="text-gray-700 font-medium">Target Market & Audience</Label>
+        <Input
+          id="targetMarket"
+          placeholder="e.g., Urban professionals aged 25-40, health-conscious professionals"
+          value={idea.targetMarket}
+          onChange={(e) => setIdea({ ...idea, targetMarket: e.target.value })}
+          className="bg-white text-gray-900"
+          maxLength={200}
+        />
+        <p className="text-xs text-gray-500">{idea.targetMarket.length}/200 characters</p>
+      </div>
+
       {error && (
-        <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg">
-          <AlertCircle className="h-4 w-4" />
+        <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg border border-red-200">
+          <AlertCircle className="h-4 w-4 flex-shrink-0" />
           {error}
         </div>
       )}
+
       <Button
-        onClick={onRunResearch}
-        disabled={!idea.productName || !idea.description || isLoading}
-        className="w-full md:w-auto"
+        onClick={onValidateIdea}
+        disabled={!idea.productName || !idea.description || !idea.industryCategory || !idea.targetMarket || isLoading}
+        className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-white font-semibold"
       >
         {isLoading ? (
           <>
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Researching...
+            Validating Idea...
           </>
         ) : (
           <>
             <Search className="mr-2 h-4 w-4" />
-            Run Research
+            Validate Idea
           </>
         )}
       </Button>
@@ -134,130 +178,225 @@ function IdeaForm({
 function ResearchResults({ data }: { data: ResearchData }) {
   if (!data.competitors || data.competitors.length === 0) {
     return (
-      <div className="mt-6 p-4 bg-yellow-50 rounded-lg text-yellow-800">
-        No competitor data available yet.
+      <div className="mt-8 p-6 bg-blue-50 rounded-lg border border-blue-200 text-center">
+        <AlertCircle className="h-8 w-8 text-blue-600 mx-auto mb-2" />
+        <p className="text-blue-900 font-medium">Blue Ocean Opportunity!</p>
+        <p className="text-blue-700 text-sm mt-1">No direct competitors found in this market - you may have identified a unique opportunity.</p>
       </div>
     )
   }
 
   return (
-    <div className="mt-6">
-      <h4 className="text-lg font-semibold text-gray-900 mb-4">Competitor Analysis</h4>
-      <div className="border rounded-lg overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-gray-50">
-              <TableHead className="font-semibold text-gray-700">Name</TableHead>
-              <TableHead className="font-semibold text-gray-700">URL</TableHead>
-              <TableHead className="font-semibold text-gray-700">Headline</TableHead>
-              <TableHead className="font-semibold text-gray-700">Pricing</TableHead>
-              <TableHead className="font-semibold text-gray-700">Top Negative Review</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.competitors.map((competitor, index) => (
-              <TableRow key={index} className="hover:bg-gray-50">
-                <TableCell className="font-medium text-gray-900">{competitor.name}</TableCell>
-                <TableCell>
-                  <a
-                    href={competitor.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-blue-600 hover:underline text-sm"
-                  >
-                    {competitor.url?.replace('https://', '') || 'N/A'}
-                  </a>
-                </TableCell>
-                <TableCell className="text-gray-700 text-sm">{competitor.headline}</TableCell>
-                <TableCell>
-                  <Badge variant="secondary" className="bg-green-100 text-green-800">
-                    {competitor.pricing}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-gray-600 text-sm italic max-w-xs">
-                  &ldquo;{competitor.negativeReview}&rdquo;
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+    <div className="mt-8 space-y-4">
+      <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+        <h4 className="text-sm font-semibold text-blue-900 mb-1">Market Overview</h4>
+        <p className="text-sm text-blue-800">{data.market_overview}</p>
       </div>
+
+      <div>
+        <h4 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+          <Search className="h-5 w-5 text-blue-600" />
+          Competitor Analysis
+        </h4>
+        <div className="border rounded-lg overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-gray-50">
+                <TableHead className="font-semibold text-gray-700">Company</TableHead>
+                <TableHead className="font-semibold text-gray-700">Offering</TableHead>
+                <TableHead className="font-semibold text-gray-700">Pricing</TableHead>
+                <TableHead className="font-semibold text-gray-700">Key Strengths</TableHead>
+                <TableHead className="font-semibold text-gray-700">Weaknesses</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.competitors.map((competitor, index) => (
+                <TableRow key={index} className="hover:bg-gray-50">
+                  <TableCell className="font-medium text-gray-900">
+                    {competitor.url ? (
+                      <a
+                        href={competitor.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-600 hover:underline"
+                      >
+                        {competitor.name}
+                      </a>
+                    ) : (
+                      competitor.name
+                    )}
+                  </TableCell>
+                  <TableCell className="text-gray-700 text-sm">{competitor.offering}</TableCell>
+                  <TableCell>
+                    <Badge variant="secondary" className="bg-green-100 text-green-800 text-xs">
+                      {competitor.pricingModel}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-gray-600 text-xs max-w-xs">
+                    {Array.isArray(competitor.keyStrengths) ? competitor.keyStrengths.join(', ') : competitor.keyStrengths}
+                  </TableCell>
+                  <TableCell className="text-gray-600 text-xs max-w-xs">
+                    {Array.isArray(competitor.keyWeaknesses) ? competitor.keyWeaknesses.join(', ') : competitor.keyWeaknesses}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+
+      {data.market_gaps && data.market_gaps.length > 0 && (
+        <div className="p-4 bg-amber-50 rounded-lg border border-amber-200">
+          <h4 className="text-sm font-semibold text-amber-900 mb-2">Market Gaps</h4>
+          <ul className="text-sm text-amber-800 space-y-1 list-disc list-inside">
+            {data.market_gaps.map((gap, idx) => (
+              <li key={idx}>{gap}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {data.opportunity_analysis && (
+        <div className="p-4 bg-green-50 rounded-lg border border-green-200">
+          <h4 className="text-sm font-semibold text-green-900 mb-1">Opportunity Analysis</h4>
+          <p className="text-sm text-green-800">{data.opportunity_analysis}</p>
+        </div>
+      )}
     </div>
   )
 }
 
 function StrategyPanel({
   strategy,
+  onGenerateCode,
   onRefineStrategy,
   isLoading,
   error
 }: {
   strategy: Strategy | null
+  onGenerateCode: () => void
   onRefineStrategy: () => void
   isLoading: boolean
   error: string | null
 }) {
   if (!strategy) {
     return (
-      <div className="p-4 text-gray-500 text-center">
-        Strategy will appear here after research is complete.
+      <div className="p-6 text-gray-500 text-center">
+        <Lightbulb className="h-8 w-8 mx-auto mb-2 text-gray-400" />
+        <p className="text-sm">Strategy will appear here after research is complete.</p>
       </div>
     )
   }
 
   return (
-    <div className="space-y-4">
-      <h4 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-        <Lightbulb className="h-5 w-5 text-yellow-500" />
-        Strategy Summary
-      </h4>
-      <div className="space-y-3">
-        <div className="flex justify-between items-center py-2 border-b">
-          <span className="text-gray-600">Proposed Price:</span>
-          <Badge className="bg-blue-100 text-blue-800">{strategy.proposedPrice}</Badge>
+    <div className="space-y-5">
+      <div>
+        <h4 className="text-lg font-semibold text-gray-900 flex items-center gap-2 mb-3">
+          <Lightbulb className="h-5 w-5 text-yellow-500" />
+          Positioning Statement
+        </h4>
+        <div className="p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg border border-blue-200">
+          <p className="text-gray-900 font-semibold text-base italic">&ldquo;{strategy.positioning_statement}&rdquo;</p>
         </div>
-        <div className="py-2 border-b">
-          <span className="text-gray-600 block mb-1">USP (Unique Selling Proposition):</span>
-          <p className="text-gray-900 font-medium">{strategy.usp}</p>
-        </div>
-        <div className="py-2 border-b">
-          <span className="text-gray-600 block mb-1">Positioning Headline:</span>
-          <p className="text-gray-900 font-semibold text-lg">&ldquo;{strategy.positioningHeadline}&rdquo;</p>
-        </div>
-        <div className="py-2 border-b">
-          <span className="text-gray-600 block mb-2">Key Differentiators:</span>
-          <ul className="list-disc list-inside space-y-1">
-            {strategy.keyDifferentiators?.map((diff, index) => (
-              <li key={index} className="text-gray-800">{diff}</li>
+      </div>
+
+      <Separator />
+
+      {strategy.unique_angles && strategy.unique_angles.length > 0 && (
+        <div>
+          <h4 className="text-sm font-semibold text-gray-900 mb-3">Unique Angles</h4>
+          <ul className="space-y-2">
+            {strategy.unique_angles.map((angle, idx) => (
+              <li key={idx} className="flex items-start gap-2 text-sm">
+                <Check className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
+                <span className="text-gray-800">{angle}</span>
+              </li>
             ))}
           </ul>
         </div>
-        <div className="py-2">
-          <span className="text-gray-600 block mb-1">Target Segment:</span>
-          <Badge variant="outline" className="text-gray-800">{strategy.targetSegment}</Badge>
+      )}
+
+      <Separator />
+
+      {strategy.competitive_differentiation && (
+        <div>
+          <h4 className="text-sm font-semibold text-gray-900 mb-2">Competitive Differentiation</h4>
+          <p className="text-sm text-gray-700 p-3 bg-gray-50 rounded-lg">{strategy.competitive_differentiation}</p>
         </div>
-      </div>
+      )}
+
+      <Separator />
+
+      {strategy.pricing_tiers && strategy.pricing_tiers.length > 0 && (
+        <div>
+          <h4 className="text-sm font-semibold text-gray-900 mb-3">Recommended Pricing Tiers</h4>
+          <div className="grid grid-cols-1 gap-3">
+            {strategy.pricing_tiers.map((tier, idx) => (
+              <div key={idx} className="border rounded-lg p-3 bg-gray-50 hover:bg-gray-100 transition-colors">
+                <div className="flex justify-between items-start mb-2">
+                  <h5 className="font-semibold text-gray-900 text-sm">{tier.name}</h5>
+                  <Badge className="bg-blue-100 text-blue-800 text-xs">{tier.price}</Badge>
+                </div>
+                {tier.description && <p className="text-xs text-gray-600 mb-2">{tier.description}</p>}
+                {tier.features && tier.features.length > 0 && (
+                  <ul className="text-xs text-gray-700 space-y-1">
+                    {tier.features.slice(0, 3).map((feat, i) => (
+                      <li key={i} className="flex items-start gap-1.5">
+                        <Check className="h-3 w-3 text-green-600 mt-0.5 flex-shrink-0" />
+                        <span>{feat}</span>
+                      </li>
+                    ))}
+                    {tier.features.length > 3 && (
+                      <li className="text-gray-600 italic">+{tier.features.length - 3} more features</li>
+                    )}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {strategy.market_opportunity && (
+        <>
+          <Separator />
+          <div>
+            <h4 className="text-sm font-semibold text-gray-900 mb-2">Market Opportunity</h4>
+            <p className="text-sm text-gray-700 p-3 bg-green-50 rounded-lg border border-green-200">{strategy.market_opportunity}</p>
+          </div>
+        </>
+      )}
+
       {error && (
-        <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg">
+        <div className="flex items-center gap-2 text-red-600 text-sm bg-red-50 p-3 rounded-lg border border-red-200">
           <AlertCircle className="h-4 w-4" />
           {error}
         </div>
       )}
-      <Button
-        onClick={onRefineStrategy}
-        variant="outline"
-        disabled={isLoading}
-        className="w-full"
-      >
-        {isLoading ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Refining...
-          </>
-        ) : (
-          'Refine Strategy'
-        )}
-      </Button>
+
+      <div className="flex gap-2 pt-2">
+        <Button
+          onClick={onGenerateCode}
+          disabled={isLoading}
+          className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
+        >
+          {isLoading ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Generating...
+            </>
+          ) : (
+            'Generate Code'
+          )}
+        </Button>
+        <Button
+          onClick={onRefineStrategy}
+          variant="outline"
+          disabled={isLoading}
+        >
+          <Edit2 className="h-4 w-4" />
+        </Button>
+      </div>
     </div>
   )
 }
@@ -265,34 +404,42 @@ function StrategyPanel({
 function LandingPreview({ data }: { data: LandingPageData | null }) {
   if (!data) {
     return (
-      <div className="border rounded-lg p-6 bg-gray-100 text-gray-500 text-center">
-        Landing page preview will appear here.
+      <div className="border rounded-lg p-8 bg-gray-100 text-gray-500 text-center">
+        <Code className="h-8 w-8 mx-auto mb-2 text-gray-400" />
+        <p className="text-sm">Landing page preview will appear here after code generation.</p>
       </div>
     )
   }
 
   return (
-    <div className="border rounded-lg overflow-hidden bg-gradient-to-b from-blue-50 to-white">
-      <div className="p-6 text-center space-y-4">
-        <h2 className="text-2xl font-bold text-gray-900">{data.heroHeadline}</h2>
-        <p className="text-gray-600">{data.subheading}</p>
-        <Button className="bg-blue-600 hover:bg-blue-700">{data.ctaText}</Button>
-        <div className="pt-4">
-          <Badge className="bg-green-600 text-white text-lg px-4 py-1">
-            {data.pricingSnippet}
-          </Badge>
-        </div>
-        <Separator className="my-4" />
-        <div className="text-left">
-          <h4 className="font-semibold text-gray-800 mb-2">Features:</h4>
-          <ul className="space-y-1">
-            {data.features?.map((feature, index) => (
-              <li key={index} className="text-gray-700 flex items-center gap-2">
-                <Check className="h-4 w-4 text-green-600" />
-                {feature}
-              </li>
-            ))}
-          </ul>
+    <div className="border rounded-lg overflow-hidden bg-gradient-to-b from-blue-600 via-blue-500 to-purple-600">
+      <div className="p-8 text-center space-y-6 text-white">
+        <h2 className="text-3xl md:text-4xl font-bold leading-tight">{data.heroHeadline}</h2>
+        <p className="text-lg md:text-xl text-blue-100 max-w-md mx-auto">{data.subheading}</p>
+        <Button className="bg-white hover:bg-gray-100 text-blue-600 font-semibold px-8 py-2 h-auto text-base">
+          {data.ctaText}
+        </Button>
+
+        <Separator className="bg-white/30 my-6" />
+
+        <div className="space-y-4">
+          <div className="inline-block">
+            <Badge className="bg-white text-blue-600 text-base px-4 py-2">
+              {data.pricingSnippet}
+            </Badge>
+          </div>
+
+          <div className="pt-4">
+            <h4 className="font-semibold text-white mb-3 text-sm">Key Features:</h4>
+            <ul className="space-y-2 max-w-sm mx-auto">
+              {data.features?.slice(0, 4).map((feature, index) => (
+                <li key={index} className="text-blue-50 flex items-center gap-2 justify-center text-sm">
+                  <Check className="h-4 w-4 text-green-300 flex-shrink-0" />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </div>
